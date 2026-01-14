@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>訂餐金額自動統計工具</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #fff9f5;
+            --primary-orange: #fb923c; /* orange-400 */
+            --primary-teal: #2dd4bf;   /* teal-400 */
+            --primary-pink: #f9a8d4;   /* pink-300 */
+            --soft-orange: #ffede5;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            font-family: 'Noto Sans TC', sans-serif;
+            color: #4b5563; /* gray-600 */
+            font-size: 0.9375rem;
+        }
+
+        .cute-card {
+            background: white;
+            border-radius: 1.5rem;
+            box-shadow: 0 8px 20px -5px rgba(251, 146, 60, 0.1);
+            border: 2px solid var(--soft-orange);
+            transition: all 0.3s ease;
+        }
+
+        .btn-bounce {
+            transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275), background-color 0.2s;
+        }
+
+        .btn-bounce:hover {
+            transform: scale(1.03);
+        }
+
+        .btn-bounce:active {
+            transform: scale(0.98);
+        }
+
+        .dotted-divider {
+            border-top: 2px dotted var(--soft-orange);
+        }
+
+        /* 隱藏捲軸但保持功能 */
+        textarea::-webkit-scrollbar {
+            width: 6px;
+        }
+        textarea::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        textarea::-webkit-scrollbar-thumb {
+            background: #fed7aa;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+    <!-- 這裡將 max-w-xl 改為 max-w-md，縮減至約 2/3 寬度 -->
+    <div class="max-w-md mx-auto">
+        <!-- 標題區 -->
+        <header class="mb-8 text-center">
+            <div class="inline-block bg-orange-100 text-orange-500 px-3 py-0.5 rounded-full text-xs font-bold mb-2 tracking-wider">
+                MEAL TRACKER
+            </div>
+            <h1 class="text-3xl font-extrabold text-gray-700 mb-1">🍰 訂餐統計小助手 🍰</h1>
+            <p class="text-orange-400 text-sm font-medium">把麻煩的計算交給我，輕鬆搞定午餐跟飲料！</p>
+        </header>
+
+        <div class="grid grid-cols-1 gap-6">
+            <!-- 輸入區 -->
+            <section class="flex flex-col">
+                <div class="flex items-center gap-2 mb-2 px-2">
+                    <span class="text-lg">✍️</span>
+                    <label for="orderInput" class="block text-base font-bold text-gray-600">在此貼上訂單內容：</label>
+                </div>
+                <textarea 
+                    id="orderInput" 
+                    class="w-full h-64 p-5 border-2 border-orange-100 rounded-[1.5rem] focus:ring-4 focus:ring-orange-50 focus:border-orange-200 outline-none resize-none text-sm text-gray-600 leading-relaxed shadow-sm transition-all"
+                    placeholder="例如：&#10;午餐&#10;3F&#10;俊霖-牛肉捲餅 70&#10;郁倫-牛肉捲餅70+粥25=95元&#10;1F&#10;智超-什錦蛋炒飯100+沙茶10+飯15+料30=155元"
+                ></textarea>
+            </section>
+
+            <!-- 操作按鈕 -->
+            <div class="flex gap-3">
+                <button 
+                    onclick="handleCalculate()" 
+                    class="btn-bounce flex-[2] bg-orange-400 hover:bg-orange-500 text-white font-bold py-3 px-6 rounded-full shadow-lg shadow-orange-100 text-base"
+                >
+                    🪄 開始統計
+                </button>
+                <button 
+                    onclick="handleClear()" 
+                    class="btn-bounce flex-1 bg-white hover:bg-gray-50 text-gray-400 font-bold py-3 px-6 rounded-full border-2 border-gray-100 transition-all shadow-sm text-sm"
+                >
+                    清空
+                </button>
+            </div>
+
+            <!-- 結果顯示區 -->
+            <div id="resultArea" class="hidden space-y-5">
+                <div class="px-4">
+                    <h2 class="text-lg font-bold text-gray-500 flex items-center gap-2">
+                        <span>✨</span> 統計成果
+                    </h2>
+                </div>
+
+                <!-- 午餐卡片 -->
+                <article class="cute-card p-6 bg-gradient-to-br from-white to-orange-50">
+                    <div class="flex items-center gap-2 mb-4">
+                        <span class="bg-orange-400 text-white p-1.5 rounded-lg text-lg shadow-sm">🍱</span>
+                        <h2 class="text-xl font-black text-gray-700 uppercase tracking-tight">午餐統計</h2>
+                    </div>
+                    <div id="lunchResults" class="space-y-2 text-base text-gray-600">
+                        <!-- 動態生成 -->
+                    </div>
+                </article>
+
+                <!-- 飲料卡片 -->
+                <article class="cute-card p-6 bg-gradient-to-br from-white to-teal-50">
+                    <div class="flex items-center gap-2 mb-4">
+                        <span class="bg-teal-400 text-white p-1.5 rounded-lg text-lg shadow-sm">🥤</span>
+                        <h2 class="text-xl font-black text-gray-700 uppercase tracking-tight">飲料統計</h2>
+                    </div>
+                    <div id="drinkResults" class="space-y-2 text-base text-gray-600">
+                        <!-- 動態生成 -->
+                    </div>
+                </article>
+
+                <!-- 金額總結卡片 (僅加總 3F) -->
+                <section class="rounded-[1.5rem] p-6 bg-gray-800 text-white shadow-xl relative overflow-hidden">
+                    <div class="absolute top-0 right-0 p-3 opacity-10 pointer-events-none">
+                        <svg width="80" height="80" viewBox="0 0 24 24" fill="white"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                    </div>
+                    
+                    <div class="flex justify-between items-center relative z-10">
+                        <span class="text-lg font-bold opacity-80">3F金額總結 (午餐 + 飲料)</span>
+                        <div class="text-right">
+                            <span id="grandTotal" class="text-3xl font-black text-yellow-300 tracking-tighter">0</span>
+                            <span class="ml-0.5 text-yellow-300 font-bold">元</span>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 複製按鈕 -->
+                <div class="flex justify-end pt-1 px-2">
+                    <button 
+                        id="copyBtn"
+                        onclick="handleCopy()" 
+                        class="btn-bounce bg-pink-300 hover:bg-pink-400 text-white font-bold py-2 px-5 rounded-full shadow-md shadow-pink-50 transition-all text-sm flex items-center gap-2"
+                    >
+                        <span>✨</span>複製結果文字
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <footer class="mt-8 text-center text-gray-300 text-xs font-medium italic">
+            Have a nice meal! 🧡
+        </footer>
+    </div>
+
+    <!-- 隱藏的工具組 -->
+    <textarea id="hiddenCopyArea" class="absolute -top-full opacity-0" readonly aria-hidden="true"></textarea>
+
+    <script>
+        let currentStats = null;
+
+        const formatCurrency = (num) => num.toLocaleString('en-US');
+
+        function handleCalculate() {
+            const rawText = document.getElementById('orderInput').value.trim();
+            if (!rawText) return;
+
+            const lines = rawText.split('\n');
+            let category = ''; 
+            let floor = '';    
+            
+            const stats = {
+                lunch: { '3F': 0, '1F': 0, total: 0 },
+                drink: { '3F': 0, '1F': 0, total: 0 }
+            };
+
+            lines.forEach(line => {
+                const text = line.trim();
+                if (!text) return;
+
+                if (text.includes('午餐')) { category = 'lunch'; return; }
+                if (text.includes('飲料')) { category = 'drink'; return; }
+
+                const upperText = text.toUpperCase();
+                if (upperText.includes('3F')) { floor = '3F'; return; }
+                if (upperText.includes('1F')) { floor = '1F'; return; }
+
+                // 更新正規表達式：抓取行尾的數字，不論其後是否接「元」字
+                const match = text.match(/(\d+)\s*元?\s*$/);
+                if (match && category && floor) {
+                    const val = parseInt(match[1], 10);
+                    stats[category][floor] += val;
+                    stats[category].total += val;
+                }
+            });
+
+            currentStats = stats;
+            renderUI(stats);
+        }
+
+        function renderUI(stats) {
+            const container = document.getElementById('resultArea');
+            const lunchBox = document.getElementById('lunchResults');
+            const drinkBox = document.getElementById('drinkResults');
+            const totalDisplay = document.getElementById('grandTotal');
+
+            container.classList.remove('hidden');
+
+            const generateHtml = (data, colorClass) => {
+                let html = '';
+                if (data['3F'] > 0) html += `<div class="flex justify-between"><span>📍 3F</span><span class="font-bold text-gray-800">${formatCurrency(data['3F'])} 元</span></div>`;
+                if (data['1F'] > 0) html += `<div class="flex justify-between"><span>📍 1F</span><span class="font-bold text-gray-800">${formatCurrency(data['1F'])} 元</span></div>`;
+                html += `<div class="pt-3 mt-2 dotted-divider flex justify-between items-center ${colorClass} font-black text-lg"><span>小計</span><span>${formatCurrency(data.total)} 元</span></div>`;
+                return html;
+            };
+
+            lunchBox.innerHTML = generateHtml(stats.lunch, 'text-orange-500');
+            drinkBox.innerHTML = generateHtml(stats.drink, 'text-teal-500');
+            
+            const threeFTotal = stats.lunch['3F'] + stats.drink['3F'];
+            totalDisplay.innerText = formatCurrency(threeFTotal);
+
+            container.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        function handleCopy() {
+            if (!currentStats) return;
+
+            const buildSegment = (title, data) => {
+                if (data.total === 0) return '';
+                let lines = [title];
+                if (data['3F'] > 0) lines.push(`3F：${formatCurrency(data['3F'])} 元`);
+                if (data['1F'] > 0) lines.push(`1F：${formatCurrency(data['1F'])} 元`);
+                if (data['1F'] > 0) {
+                    lines.push(`小計：${formatCurrency(data.total)} 元`);
+                }
+                return lines.join('\n');
+            };
+
+            const segments = [];
+            const lunchSeg = buildSegment("午餐", currentStats.lunch);
+            const drinkSeg = buildSegment("飲料", currentStats.drink);
+
+            if (lunchSeg) segments.push(lunchSeg);
+            if (drinkSeg) segments.push(drinkSeg);
+
+            let finalText = segments.join('\n\n');
+            if (finalText) finalText += '\n\n';
+            
+            const threeFTotal = currentStats.lunch['3F'] + currentStats.drink['3F'];
+            finalText += `3F總計：${formatCurrency(threeFTotal)} 元`;
+            finalText += `\n\n$$月結`;
+
+            const copyArea = document.getElementById('hiddenCopyArea');
+            copyArea.value = finalText;
+            copyArea.select();
+            
+            try {
+                document.execCommand('copy');
+                toggleCopyButtonFeedback();
+            } catch (err) {
+                console.error("Copy failed", err);
+            }
+        }
+
+        function toggleCopyButtonFeedback() {
+            const btn = document.getElementById('copyBtn');
+            const originalContent = btn.innerHTML;
+            
+            btn.innerHTML = "已複製成功！";
+            btn.classList.replace('bg-pink-300', 'bg-green-400');
+            btn.classList.replace('shadow-pink-50', 'shadow-green-100');
+            
+            setTimeout(() => {
+                btn.innerHTML = originalContent;
+                btn.classList.replace('bg-green-400', 'bg-pink-300');
+                btn.classList.replace('shadow-green-100', 'shadow-pink-50');
+            }, 2000);
+        }
+
+        function handleClear() {
+            document.getElementById('orderInput').value = '';
+            document.getElementById('resultArea').classList.add('hidden');
+            currentStats = null;
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+    </script>
+</body>
+</html>
