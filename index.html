@@ -78,10 +78,25 @@
                     <div id="lunchResults" class="space-y-2 text-base mb-5"></div>
                     <div id="drinkResults" class="space-y-2 text-base"></div>
                     
-                    <div class="mt-6 pt-4 border-t border-dotted border-stone-300 flex justify-between items-baseline">
-                        <span class="text-xs text-stone-400 tracking-widest font-medium">3F 合計</span>
-                        <div class="text-2xl font-light text-stone-800">
-                            <span id="grandTotal">0</span> <span class="text-xs font-normal">元</span>
+                    <!-- 合計區域 -->
+                    <div class="mt-6 pt-4 border-t border-dotted border-stone-300 space-y-2">
+                        <div id="floor1Row" class="hidden flex justify-between items-baseline text-stone-500">
+                            <span class="text-xs tracking-widest font-medium">1F 合計</span>
+                            <div class="text-lg font-light">
+                                <span id="floor1TotalDisplay">0</span> <span class="text-[10px]">元</span>
+                            </div>
+                        </div>
+                        <div class="flex justify-between items-baseline text-stone-500">
+                            <span class="text-xs tracking-widest font-medium">3F 合計</span>
+                            <div class="text-lg font-light">
+                                <span id="floor3TotalDisplay">0</span> <span class="text-[10px]">元</span>
+                            </div>
+                        </div>
+                        <div class="flex justify-between items-baseline pt-2 border-t border-stone-100">
+                            <span class="text-xs text-stone-400 tracking-widest font-medium">總合計</span>
+                            <div class="text-2xl font-light text-stone-800">
+                                <span id="grandTotal">0</span> <span class="text-xs font-normal">元</span>
+                            </div>
                         </div>
                     </div>
 
@@ -173,14 +188,28 @@
             document.getElementById('lunchResults').innerHTML = generateHtml(stats.lunch, '午餐');
             document.getElementById('drinkResults').innerHTML = generateHtml(stats.drink, '飲料');
             
-            const threeFTotal = stats.lunch['3F'] + stats.drink['3F'];
-            document.getElementById('grandTotal').innerText = formatCurrency(threeFTotal);
+            const floor1Total = stats.lunch['1F'] + stats.drink['1F'];
+            const floor3Total = stats.lunch['3F'] + stats.drink['3F'];
+            const totalSum = floor1Total + floor3Total;
+
+            // 顯示邏輯
+            const f1Row = document.getElementById('floor1Row');
+            if (floor1Total > 0) {
+                f1Row.classList.remove('hidden');
+                document.getElementById('floor1TotalDisplay').innerText = formatCurrency(floor1Total);
+            } else {
+                f1Row.classList.add('hidden');
+            }
+
+            document.getElementById('floor3TotalDisplay').innerText = formatCurrency(floor3Total);
+            document.getElementById('grandTotal').innerText = formatCurrency(totalSum);
             
             window.scrollTo({ top: document.getElementById('resultArea').offsetTop - 20, behavior: 'smooth' });
         }
 
         function saveToHistory() {
-            const total = currentStats.lunch['3F'] + currentStats.drink['3F'];
+            // 現在儲存的是總合計 (1F + 3F)
+            const total = currentStats.lunch.total + currentStats.drink.total;
             if (total === 0) return;
 
             const today = new Date();
@@ -247,7 +276,6 @@
         function editAmount(id, newVal) {
             const index = historyData.findIndex(item => item.id === id);
             if (index > -1) {
-                // 移除所有非數字字符（如逗號）再轉換成整數
                 const numericValue = parseInt(newVal.replace(/,/g, '')) || 0;
                 historyData[index].amount = numericValue;
                 saveAndRefresh();
@@ -255,7 +283,6 @@
         }
 
         function deleteRecord(id) {
-            // 使用自定義確認（這在 iframe 環境中通常更穩定，但這裡保持簡單，如需要可改為自製 Modal）
             if (confirm("是否移除此紀錄？")) {
                 historyData = historyData.filter(item => item.id !== id);
                 saveAndRefresh();
@@ -272,6 +299,8 @@
                 return lines.join('\n');
             };
             const segments = [buildSegment("午餐", currentStats.lunch), buildSegment("飲料", currentStats.drink)].filter(Boolean);
+            
+            // 複製內容保持不變，依然顯示 3F 總計
             let finalText = segments.join('\n\n') + `\n\n3F總計：${formatCurrency(currentStats.lunch['3F'] + currentStats.drink['3F'])} 元\n\n$$月結`;
             
             const copyArea = document.getElementById('hiddenCopyArea');
