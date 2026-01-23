@@ -20,7 +20,7 @@
             font-family: 'Noto Sans TC', sans-serif;
             color: var(--text-main);
             font-size: 1.05rem;
-            line-height: 1.25; /* 窄行高 */
+            line-height: 1.25; 
             letter-spacing: 0.03em;
         }
 
@@ -39,11 +39,10 @@
             opacity: 0.85;
         }
 
-        /* 隱藏原生卷軸，改為極細 */
         textarea::-webkit-scrollbar { width: 4px; }
         textarea::-webkit-scrollbar-thumb { background: #d6d3d1; border-radius: 2px; }
         
-        input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; }
+        input::-webkit-inner-spin-button { -webkit-appearance: none; }
     </style>
 </head>
 <body class="p-5 md:p-10">
@@ -111,7 +110,7 @@
                 </div>
 
                 <div id="historyList" class="space-y-2">
-                    </div>
+                </div>
             </section>
         </div>
 
@@ -165,7 +164,6 @@
 
             const generateHtml = (data, title) => {
                 if(data.total === 0) return '';
-                // 修改：font-medium 取代 font-bold
                 let html = `<div class="text-xs text-stone-400 font-medium tracking-widest mb-1 border-b border-stone-100 pb-1 w-max">${title}</div>`;
                 if (data['3F'] > 0) html += `<div class="flex justify-between text-stone-700 pl-1"><span>3F</span><span>${formatCurrency(data['3F'])}</span></div>`;
                 if (data['1F'] > 0) html += `<div class="flex justify-between text-stone-700 pl-1"><span>1F</span><span>${formatCurrency(data['1F'])}</span></div>`;
@@ -213,6 +211,7 @@
             if (!months.length) html = '<option value="">無紀錄</option>';
             selector.innerHTML = html;
             if (months.includes(currentVal)) selector.value = currentVal;
+            else if (months.length > 0) selector.value = months[0];
         }
 
         function renderHistory() {
@@ -223,21 +222,24 @@
             
             document.getElementById('monthTotalDisplay').innerText = `${formatCurrency(total)} 元`;
 
-            // 修改：日期和數字都移除 font-bold，改用 font-medium 或 normal
             listContainer.innerHTML = filtered.map(item => `
                 <div class="journal-box px-4 py-3 flex justify-between items-center border-stone-100 hover:shadow-md transition-all duration-300">
-                    <div>
+                    <div class="flex-shrink-0">
                         <div class="text-[10px] text-stone-400 font-medium tracking-wider mb-0.5">${item.date}</div>
-                        <div class="flex items-center text-base text-stone-600">
-                            <span class="mr-1 text-xs text-stone-400">$</span>
-                            <input type="number" onchange="editAmount(${item.id}, this.value)" 
-                                value="${item.amount}" 
-                                class="bg-transparent border-b border-transparent hover:border-stone-200 focus:border-stone-300 outline-none w-24 transition-colors text-stone-700 font-normal">
-                        </div>
                     </div>
-                    <button onclick="deleteRecord(${item.id})" class="text-stone-300 hover:text-stone-500 transition-colors px-2">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M6 18L18 6M6 6l12 12"></path></svg>
-                    </button>
+                    
+                    <div class="flex items-center gap-2 overflow-hidden ml-4">
+                        <div class="flex items-center text-base text-stone-600">
+                            <span class="mr-1 text-xs text-stone-400 font-normal">$</span>
+                            <input type="text" 
+                                onchange="editAmount(${item.id}, this.value)" 
+                                value="${formatCurrency(item.amount)}" 
+                                class="bg-transparent border-b border-transparent hover:border-stone-200 focus:border-stone-300 outline-none w-28 transition-colors text-stone-700 font-normal text-right">
+                        </div>
+                        <button onclick="deleteRecord(${item.id})" class="text-stone-300 hover:text-stone-500 transition-colors pl-2 flex-shrink-0">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M6 18L18 6M6 6l12 12"></path></svg>
+                        </button>
+                    </div>
                 </div>
             `).join('');
         }
@@ -245,12 +247,15 @@
         function editAmount(id, newVal) {
             const index = historyData.findIndex(item => item.id === id);
             if (index > -1) {
-                historyData[index].amount = parseInt(newVal) || 0;
+                // 移除所有非數字字符（如逗號）再轉換成整數
+                const numericValue = parseInt(newVal.replace(/,/g, '')) || 0;
+                historyData[index].amount = numericValue;
                 saveAndRefresh();
             }
         }
 
         function deleteRecord(id) {
+            // 使用自定義確認（這在 iframe 環境中通常更穩定，但這裡保持簡單，如需要可改為自製 Modal）
             if (confirm("是否移除此紀錄？")) {
                 historyData = historyData.filter(item => item.id !== id);
                 saveAndRefresh();
@@ -268,9 +273,11 @@
             };
             const segments = [buildSegment("午餐", currentStats.lunch), buildSegment("飲料", currentStats.drink)].filter(Boolean);
             let finalText = segments.join('\n\n') + `\n\n3F總計：${formatCurrency(currentStats.lunch['3F'] + currentStats.drink['3F'])} 元\n\n$$月結`;
+            
             const copyArea = document.getElementById('hiddenCopyArea');
             copyArea.value = finalText; copyArea.select();
             document.execCommand('copy');
+            
             const btn = document.getElementById('copyBtn');
             const originalText = btn.innerText;
             btn.innerText = "已複製";
@@ -283,6 +290,7 @@
             currentStats = null;
         }
 
+        // 初始化
         updateMonthSelector();
         renderHistory();
     </script>
