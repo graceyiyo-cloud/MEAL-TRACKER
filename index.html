@@ -208,7 +208,7 @@
         }
 
         function saveToHistory() {
-            // 現在儲存的是總合計 (1F + 3F)
+            // 儲存總合計 (1F + 3F)
             const total = currentStats.lunch.total + currentStats.drink.total;
             if (total === 0) return;
 
@@ -222,7 +222,7 @@
                 amount: total
             };
 
-            historyData.unshift(newEntry);
+            historyData.push(newEntry);
             saveAndRefresh();
         }
 
@@ -246,7 +246,12 @@
         function renderHistory() {
             const filterMonth = document.getElementById('monthFilter').value;
             const listContainer = document.getElementById('historyList');
-            const filtered = historyData.filter(item => item.month === filterMonth);
+            
+            // 篩選並依照日期順序 (由舊到新) 排序
+            const filtered = historyData
+                .filter(item => item.month === filterMonth)
+                .sort((a, b) => a.date.localeCompare(b.date) || a.id - b.id);
+
             const total = filtered.reduce((sum, item) => sum + item.amount, 0);
             
             document.getElementById('monthTotalDisplay').innerText = `${formatCurrency(total)} 元`;
@@ -300,7 +305,7 @@
             };
             const segments = [buildSegment("午餐", currentStats.lunch), buildSegment("飲料", currentStats.drink)].filter(Boolean);
             
-            // 複製內容保持不變，依然顯示 3F 總計
+            // 複製內容保持不變，尾端顯示 3F 總計
             let finalText = segments.join('\n\n') + `\n\n3F總計：${formatCurrency(currentStats.lunch['3F'] + currentStats.drink['3F'])} 元\n\n$$月結`;
             
             const copyArea = document.getElementById('hiddenCopyArea');
